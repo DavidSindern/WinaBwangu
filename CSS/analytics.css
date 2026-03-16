@@ -1,0 +1,120 @@
+.main {
+    flex: 1;
+    padding: 25px;
+    margin-left: 260px; /* Shift right so nav doesn't cover content */
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    background-color: #f9f9f9;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+}
+
+/* Filters */
+.filters {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 10px 0;
+}
+
+.filters label {
+    font-weight: bold;
+    margin-right: 5px;
+    color: #444;
+}
+
+.filters select {
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.2s ease-in-out;
+}
+
+.filters select:hover {
+    border-color: #4A90E2;
+}
+
+.filters select:focus {
+    border-color: #4A90E2;
+    outline: none;
+}
+
+/* Chart Layout */
+.chart-container {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.chart-container h3 {
+    margin-bottom: 15px;
+    color: #333;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.chart-container canvas {
+    width: 100% !important;
+    max-height: 320px;
+}
+
+/* Layout for rows */
+.analytics-row, .charts {
+    display: flex;
+    gap: 20px;
+}
+
+.pie-container{
+    display: flex;
+    gap: 20px; /* Increased gap for better separation */
+    flex-direction: row;
+}
+
+/* New Wrapper Style */
+.chart-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.chart-wrapper form {
+    /* Style the form to display label and select inline, like the image */
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 10px;
+}
+
+/* Apply filter styles to the select element inside the wrapper form */
+.chart-wrapper form label {
+    font-weight: bold;
+    color: #444;
+}
+
+.chart-wrapper form select {
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.2s ease-in-out;
+}
+
+
+@media (max-width: 900px) {
+    .analytics-row, .charts, .pie-container {
+        flex-direction: column;
+    }
+}

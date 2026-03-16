@@ -1,0 +1,124 @@
+.main {
+    flex: 1;
+    margin-left: 260px;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.main h2 {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+    color: #444;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+thead {
+    background: #2c2c2c;
+    color: #fff;
+}
+
+thead th {
+    text-align: left;
+    /* Reduced Padding for Header */
+    padding: 10px 15px; 
+    font-weight: bold;
+    font-size: 0.9rem; /* Reduced font size */
+}
+
+tbody td {
+    /* Reduced Padding for Body */
+    padding: 10px 15px; 
+    border-bottom: 1px solid #eee;
+    font-size: 0.85rem; /* Reduced font size */
+}
+
+tbody tr:nth-child(even) {
+    background: #f9f9f9;
+}
+
+tbody tr:hover {
+    background: #f1f7ff;
+}
+
+tbody td:last-child {
+    font-weight: bold;
+    color: #2c2c2c;
+}
+
+.filters {
+    margin-bottom: 20px;
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 15px;
+    border-radius: 8px;
+    width: 60%;
+    min-width: 500px;
+    max-width: 900px;
+}
+
+.filters label {
+    font-weight: bold;
+    margin-right: 5px;
+    color: #333;
+}
+
+.filters select {
+    flex: 1;
+    min-width: 180px;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+}
+
+.filters select:hover {
+    border-color: #4A90E2;
+}
+
+.filters select:focus {
+    outline: none;
+    border-color: #4A90E2;
+    box-shadow: 0 0 5px rgba(74, 144, 226, 0.5);
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 800px) {
+    
+    .main {
+        margin-left: 0;
+        margin-top: 80px;
+        padding: 15px;
+    }
+
+    .filters {
+        width: 100%;
+        min-width: initial;
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .filters select {
+        flex: 1 1 100%;
+        min-width: 100%;
+    }
+}

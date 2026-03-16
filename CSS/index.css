@@ -1,0 +1,172 @@
+/* === Global Styles === */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Poppins', sans-serif;
+}
+
+body {
+  background-color: #dedede;
+  color: #f0f0f0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+}
+
+/* === Layout === */
+.main {
+  flex: 3; /* 75% */
+  background: url('../IMG/hero-bg.jpg') no-repeat center center/cover;
+  background-size: cover;
+}
+
+.login-register {
+  flex: 1; /* 25% */
+  background-color: #1f1f1f;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem;
+  border-left: 2px solid #3a3a3a;
+}
+
+/* === Auth Forms === */
+.login, .register {
+  display: flex;
+  flex-direction: column;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: #7ed321;
+  letter-spacing: 1px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+  color: #dcdcdc;
+}
+
+/* === Line Inputs === */
+input {
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid #888;
+  padding: 0.6rem 0;
+  color: #f0f0f0;
+  margin-bottom: 1.5rem;
+  transition: border-color 0.3s ease, color 0.3s ease;
+}
+
+input::placeholder {
+  color: #aaa;
+  opacity: 0.7;
+}
+
+input:focus {
+  outline: none;
+  border-bottom: 1.5px solid #7ed321;
+  color: #fff;
+}
+
+/* === Buttons === */
+.auth-btn {
+  background-color: linear-gradient(#6bc01e, #6bc01e);
+  color: #1f1f1f;
+  padding: 0.7rem;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.15s ease;
+}
+
+.auth-btn:hover {
+  background-color: #6bc01e;
+  transform: translateY(-1px);
+}
+
+/* === Links and Switch === */
+.forgot-password-link {
+  display: inline-block;
+  margin: 0.5rem 0 1rem;
+  color: #bbb;
+  text-align: center;
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.forgot-password-link:hover {
+  color: #7ed321;
+}
+
+.switch-form-btn {
+  background: none;
+  color: #7ed321;
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  margin-top: 1rem;
+  transition: color 0.3s ease;
+}
+
+.switch-form-btn:hover {
+  color: #9eff41;
+}
+
+/* === Utilities === */
+.hidden {
+  display: none;
+}
+
+hr {
+  margin: 1.5rem 0;
+  border: none;
+  height: 1px;
+  background-color: #444;
+}
+
+/* CSS/index.css */
+.error-message { 
+    color: #c00;
+    border: 1px solid #c00;
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    font-weight: bold;
+    text-align: center;
+    transition: opacity 0.3s ease;
+}
+
+.error-message.hidden {
+    display: none;
+    opacity: 0;
+}
+
+/* === Responsive === */
+@media (max-width: 900px) {
+  body {
+    flex-direction: column;
+  }
+
+  .main {
+    flex: none;
+    height: 40vh;
+  }
+
+  .login-register {
+    flex: none;
+    border-left: none;
+    border-top: 2px solid #3a3a3a;
+  }
+}
