@@ -1,13 +1,5 @@
 <?php 
-// Include the database connection file. The $pdo variable is initialized here.
-include 'PHP/db.php'; 
-
-session_start();
-if (!isset($_SESSION['user_id'])) {
-    // If not logged in, redirect to the index/login page
-    header('Location: index.php'); 
-    exit;
-}
+include 'db_connect.php'; 
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,8 +7,8 @@ if (!isset($_SESSION['user_id'])) {
     <title>Wina Bwangu</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="CSS/nav.css">
-    <link rel="stylesheet" href="CSS/history.css">
+    <link rel="stylesheet" href="nav.css">
+    <link rel="stylesheet" href="history.css">
 </head>
 <body>
 
@@ -27,7 +19,7 @@ if (!isset($_SESSION['user_id'])) {
         <ul>
             <li><a href="dashboard.php">Dashboard</a></li>
             <li><a href="transaction.php">Transaction</a></li>
-            <li><a href="history.php">History</a></li>
+            <li><a href="history.php" class="active">History</a></li>
             <li><a href="analytics.php">Analytics</a></li>
         </ul>
     </nav>
@@ -57,7 +49,7 @@ if (!isset($_SESSION['user_id'])) {
         <ul>
             <li><a href="dashboard.php">Dashboard</a></li>
             <li><a href="transaction.php">Transaction</a></li>
-            <li><a href="history.php">History</a></li>
+            <li><a href="history.php" class="active">History</a></li>
             <li><a href="analytics.php">Analytics</a></li>
         </ul>
     </nav>
@@ -73,7 +65,8 @@ if (!isset($_SESSION['user_id'])) {
     <a href="logout.php">Logout</a>
 </section>
 
-<script src="JS/nav.js"></script>
+<script src="nav.js"></script>
+<script src="performance.js"></script>
 
 <section class="main">
     <h2>Transaction History</h2>
@@ -83,10 +76,10 @@ if (!isset($_SESSION['user_id'])) {
         <select id="filterBooth">
             <option value="">All</option>
             <?php
-                $qBooth = "SELECT DISTINCT Booth FROM transactions ORDER BY Booth";
-                $resBooth = $pdo->query($qBooth);
-                while($b = $resBooth->fetch(PDO::FETCH_ASSOC)) {
-                    echo "<option value='{$b['Booth']}'>{$b['Booth']}</option>";
+                $qBooth = "SELECT DISTINCT `Booth ID` FROM `transactions` ORDER BY `Booth ID`";
+                $resBooth = $conn->query($qBooth);
+                while($b = $resBooth->fetch_assoc()) {
+                    echo "<option value='{$b['Booth ID']}'>{$b['Booth ID']}</option>";
                 }
             ?>
         </select>
@@ -95,10 +88,10 @@ if (!isset($_SESSION['user_id'])) {
         <select id="filterService">
             <option value="">All</option>
             <?php
-                $qService = "SELECT DISTINCT Service FROM transactions ORDER BY Service";
-                $resService = $pdo->query($qService);
-                while($s = $resService->fetch(PDO::FETCH_ASSOC)) {
-                    echo "<option value='{$s['Service']}'>{$s['Service']}</option>";
+                $qService = "SELECT DISTINCT `Service Name` FROM `transactions` ORDER BY `Service Name`";
+                $resService = $conn->query($qService);
+                while($s = $resService->fetch_assoc()) {
+                    echo "<option value='{$s['Service Name']}'>{$s['Service Name']}</option>";
                 }
             ?>
         </select>
@@ -117,21 +110,31 @@ if (!isset($_SESSION['user_id'])) {
         </thead>
         <tbody>
             <?php
-                $q = "SELECT TransactionID, Booth, Location, Service, RevenuePerKwacha, TransactionAmount 
-                      FROM transactions 
-                      ORDER BY TransactionID";
-                $res = $pdo->query($q);
-                while($row = $res->fetch(PDO::FETCH_ASSOC)) {
-                    echo "<tr>
-                        <td>{$row['TransactionID']}</td>
-                        <td>{$row['Booth']}</td>
-                        <td>{$row['Location']}</td>
-                        <td>{$row['Service']}</td>
-                        <td>{$row['RevenuePerKwacha']}</td>
-                        <td>K " . number_format($row['TransactionAmount'], 0) . "</td>
-                    </tr>";
-                }
-            ?>
+            // Fetch and display all transactions
+$q = "SELECT 
+        t.`Transaction ID`, 
+        b.`BoothID`, 
+        b.`Location`, 
+        s.`Service Name`, 
+        s.`Revenue Per Kwacha`, 
+        t.`Transaction Amount`
+      FROM `transactions` AS t
+      JOIN `booths` AS b ON t.`Booth ID` = b.`BoothID`
+      JOIN `services` AS s ON t.`Service Name` = s.`Service Name`
+      ORDER BY t.`Transaction ID`";
+
+$res = $conn->query($q);
+while($row = $res->fetch_assoc()) {
+    echo "<tr>
+        <td>{$row['Transaction ID']}</td>
+        <td>{$row['BoothID']}</td>
+        <td>{$row['Location']}</td>
+        <td>{$row['Service Name']}</td>
+        <td>{$row['Revenue Per Kwacha']}</td>
+        <td>K " . number_format($row['Transaction Amount'], 2) . "</td>
+    </tr>";
+}
+?>
         </tbody>
     </table>
 </section>
@@ -141,10 +144,8 @@ const filterBooth = document.getElementById('filterBooth');
 const filterService = document.getElementById('filterService');
 const table = document.querySelector('table tbody');
 
-// Service order (fixed)
 const serviceOrder = ["Airtel Money", "MTN Money", "Zamtel Money", "FNB", "Zanaco"];
 
-// Function: apply filter
 function filterTable() {
     const boothValue = filterBooth.value.toLowerCase();
     const serviceValue = filterService.value.toLowerCase();
@@ -153,47 +154,37 @@ function filterTable() {
         const boothText = row.cells[1].textContent.toLowerCase();
         const serviceText = row.cells[3].textContent.toLowerCase();
 
-        if (
+        row.style.display =
             (boothValue === "" || boothText === boothValue) &&
             (serviceValue === "" || serviceText === serviceValue)
-        ) {
-            row.style.display = '';
-        } else {
-            row.style.display = 'none';
-        }
+            ? ''
+            : 'none';
     });
 }
 
-// Function: refresh service options based on booth
 function updateServiceOptions() {
     const boothValue = filterBooth.value.toLowerCase();
     const availableServices = new Set();
-
-    // Always keep "All" option
     filterService.innerHTML = '<option value="">All</option>';
 
     Array.from(table.rows).forEach(row => {
         const boothText = row.cells[1].textContent.toLowerCase();
         const serviceText = row.cells[3].textContent;
-
         if (boothValue === "" || boothText === boothValue) {
             availableServices.add(serviceText);
         }
     });
 
-    // Rebuild dropdown in fixed order
     serviceOrder.forEach(service => {
         if (availableServices.has(service)) {
             filterService.innerHTML += `<option value="${service}">${service}</option>`;
         }
     });
 
-    // Reset service filter when booth changes
     filterService.value = "";
     filterTable();
 }
 
-// Event listeners
 filterBooth.addEventListener('change', updateServiceOptions);
 filterService.addEventListener('change', filterTable);
 </script>

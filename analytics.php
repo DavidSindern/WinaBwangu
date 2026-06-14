@@ -1,287 +1,390 @@
-<?php 
-// Include the database connection file. The $pdo variable is initialized here.
-include 'PHP/db.php'; 
+<?php
+include 'db_connect.php';
 
-session_start();
-if (!isset($_SESSION['user_id'])) {
-    // If not logged in, redirect to the index/login page
-    header('Location: index.php'); 
-    exit;
+// Get analytics data
+$revenueData = [];
+$servicePerformance = [];
+$boothPerformance = [];
+$topTransactions = [];
+
+// Total Revenue (matching dashboard calculation)
+$totalRevenueQuery = "
+    SELECT SUM(t.`Transaction Amount` * s.`Revenue per Kwacha`) AS total_revenue
+    FROM transactions t
+    JOIN services s ON t.`Service Name` = s.`Service Name`
+";
+$totalResult = mysqli_query($conn, $totalRevenueQuery);
+$totalRevenue = mysqli_fetch_assoc($totalResult);
+
+// Total Transactions and Average
+$transactionsQuery = "SELECT 
+    COUNT(*) as total_transactions,
+    AVG(`Transaction Amount`) as avg_transaction
+FROM transactions";
+$transactionsResult = mysqli_query($conn, $transactionsQuery);
+$transactions = mysqli_fetch_assoc($transactionsResult);
+
+// Total Capital (matching dashboard)
+$totalCapitalQuery = "SELECT SUM(`Monthly Limit`) AS total_capital FROM services";
+$totalCapitalResult = mysqli_query($conn, $totalCapitalQuery);
+$totalCapital = mysqli_fetch_assoc($totalCapitalResult);
+
+// Today's Revenue (matching dashboard)
+$todayRevenueQuery = "
+    SELECT SUM(t.`Transaction Amount` * s.`Revenue per Kwacha`) AS today_revenue
+    FROM transactions t
+    JOIN services s ON t.`Service Name` = s.`Service Name`
+    WHERE DATE(t.`Transaction ID`) = CURDATE()
+";
+$todayRevenueResult = mysqli_query($conn, $todayRevenueQuery);
+$todayRevenue = mysqli_fetch_assoc($todayRevenueResult);
+
+// Revenue by Service (for pie chart - using revenue after commission)
+$serviceRevenueQuery = "SELECT 
+    t.`Service Name`,
+    SUM(t.`Transaction Amount` * s.`Revenue per Kwacha`) as revenue,
+    COUNT(*) as transactions,
+    s.`Revenue per Kwacha`,
+    s.`Monthly Limit`
+FROM transactions t
+JOIN services s ON t.`Service Name` = s.`Service Name`
+GROUP BY t.`Service Name`
+ORDER BY revenue DESC";
+$serviceResult = mysqli_query($conn, $serviceRevenueQuery);
+while ($row = mysqli_fetch_assoc($serviceResult)) {
+    $servicePerformance[] = $row;
+}
+
+// Service Usage (for table - using transaction amounts only)
+$serviceUsageQuery = "SELECT 
+    t.`Service Name`,
+    SUM(t.`Transaction Amount`) as amount_utilized,
+    COUNT(*) as transactions,
+    s.`Revenue per Kwacha`,
+    s.`Monthly Limit`
+FROM transactions t
+JOIN services s ON t.`Service Name` = s.`Service Name`
+GROUP BY t.`Service Name`
+ORDER BY amount_utilized DESC";
+$serviceUsageResult = mysqli_query($conn, $serviceUsageQuery);
+
+// Revenue by Booth (using revenue after commission)
+$boothRevenueQuery = "SELECT 
+    t.`Booth ID`,
+    b.`Location`,
+    SUM(t.`Transaction Amount` * s.`Revenue per Kwacha`) as revenue,
+    COUNT(*) as transactions
+FROM transactions t
+JOIN services s ON t.`Service Name` = s.`Service Name`
+JOIN booths b ON t.`Booth ID` = b.`BoothID`
+GROUP BY t.`Booth ID`
+ORDER BY revenue DESC";
+$boothResult = mysqli_query($conn, $boothRevenueQuery);
+while ($row = mysqli_fetch_assoc($boothResult)) {
+    $boothPerformance[] = $row;
+}
+
+// Top Recent Transactions
+$topTransactionsQuery = "SELECT 
+    `Transaction ID`,
+    `Booth ID`,
+    `Service Name`,
+    `Transaction Amount`
+FROM transactions 
+ORDER BY `Transaction Amount` DESC 
+LIMIT 10";
+$topResult = mysqli_query($conn, $topTransactionsQuery);
+while ($row = mysqli_fetch_assoc($topResult)) {
+    $topTransactions[] = $row;
 }
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Analytics - Wina Bwangu</title>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="stylesheet" href="CSS/nav.css" />
-    <link rel="stylesheet" href="CSS/analytics.css" />
+    <title>Wina Bwangu</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="nav.css">
+    <link rel="stylesheet" href="analytics.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+    <!-- Desktop Sidebar -->
+    <section class="nav" id="sidebarNav">
+        <h1>Wina Bwangu</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.php">Dashboard</a></li>
+                <li><a href="transaction.php">Transaction</a></li>
+                <li><a href="history.php">History</a></li>
+                <li><a href="analytics.php" class="active">Analytics</a></li>
+            </ul>
+        </nav>
 
-<!-- Sidebar -->
-<section class="nav" id="sidebarNav">
-    <h1>Wina Bwangu</h1>
-    <nav>
-        <ul>
-            <li><a href="dashboard.php">Dashboard</a></li>
-            <li><a href="transaction.php">Transaction</a></li>
-            <li><a href="history.php">History</a></li>
-            <li><a href="analytics.php" class="active">Analytics</a></li>
-        </ul>
-    </nav>
+        <h2>Tools</h2>
+        <nav>
+            <ul>
+                <li><a href="">Settings</a></li>
+                <li><a href="">Help</a></li>
+            </ul>
+        </nav>
 
-    <h2>Tools</h2>
-    <nav>
-        <ul>
-            <li><a href="">Settings</a></li>
-            <li><a href="">Help</a></li>
-        </ul>
-    </nav>
+        <a href="logout.php">Logout</a>
+    </section>
 
-    <a href="logout.php">Logout</a>
-</section>
+    <!-- Mobile Top Bar -->
+    <section class="mobile-nav">
+        <div class="hamburger" id="hamburger">&#9776;</div>
+        <h1>Wina Bwangu</h1>
+    </section>
 
-<!-- Mobile top -->
-<section class="mobile-nav">
-    <div class="hamburger" id="hamburger">&#9776;</div>
-    <h1>Wina Bwangu</h1>
-</section>
+    <section class="nav-overlay" id="navOverlay">
+        <div class="close" id="closeBtn">&times;</div>
+        <h1>Wina Bwangu</h1>
 
-<!-- overlay nav -->
-<section class="nav-overlay" id="navOverlay">
-    <div class="close" id="closeBtn">&times;</div>
-    <h1>Wina Bwangu</h1>
-    <nav>
-        <ul>
-            <li><a href="dashboard.php">Dashboard</a></li>
-            <li><a href="transaction.php">Transaction</a></li>
-            <li><a href="history.php">History</a></li>
-            <li><a href="analytics.php">Analytics</a></li>
-        </ul>
-    </nav>
-    <h2>Tools</h2>
-    <nav>
-        <ul>
-            <li><a href="">Settings</a></li>
-            <li><a href="">Help</a></li>
-        </ul>
-    </nav>
-    <a href="logout.php">Logout</a>
-</section>
+        <nav>
+            <ul>
+                <li><a href="dashboard.php">Dashboard</a></li>
+                <li><a href="transaction.php">Transaction</a></li>
+                <li><a href="history.php">History</a></li>
+                <li><a href="analytics.php" class="active">Analytics</a></li>
+            </ul>
+        </nav>
 
-<!-- MAIN -->
-<section class="main">
-    <h2>Analytics</h2>
+        <h2>Tools</h2>
+        <nav>
+            <ul>
+                <li><a href="">Settings</a></li>
+                <li><a href="">Help</a></li>
+            </ul>
+        </nav>
 
-    <!-- 1️⃣ Revenue per Booth -->
-    <div class="filters">
-        <label for="filterBarService">Service:</label>
-        <select id="filterBarService">
-            <option value="">All Services</option>
-            <?php
-            $rs = $pdo->query("
-                SELECT DISTINCT Service FROM transactions 
-                ORDER BY FIELD(Service, 'Airtel Money', 'MTN Money', 'Zamtel Money', 'FNB', 'Zanaco')
-            ");
-            while ($r = $rs->fetch(PDO::FETCH_ASSOC)) {
-                $s = htmlspecialchars($r['Service']);
-                echo "<option value=\"{$s}\">{$s}</option>";
-            }
-            ?>
-        </select>
-    </div>
+        <a href="logout.php">Logout</a>
+    </section>
 
-    <div class="chart-container">
-        <h3>Revenue per Booth</h3>
-        <canvas id="chartBar"></canvas>
-    </div>
+    <script src="nav.js"></script>
 
-    <!-- 2️⃣ Pie + 3️⃣ Revenue vs Total Transferred -->
-    <div class="pie-container">
-        <div class="chart-wrapper chart-flex-3">
-            <form>
-                <label for="filterPieBooth">Booth:</label>
-                <select id="filterPieBooth">
-                    <option value="">All Booths</option>
-                    <?php
-                    $rb = $pdo->query("SELECT DISTINCT Booth FROM transactions ORDER BY Booth");
-                    while ($b = $rb->fetch(PDO::FETCH_ASSOC)) {
-                        $bn = htmlspecialchars($b['Booth']);
-                        echo "<option value=\"{$bn}\">{$bn}</option>";
-                    }
-                    ?>
-                </select>
-            </form>
-            <div class="chart-container">
-                <h3>Revenue Contribution by Service</h3>
-                <canvas id="chartPie"></canvas>
+    <section class="main">
+        <!-- Key Metrics - Matching Dashboard -->
+        <div class="total">
+            <div class="metric-card">
+                <h2>Total Revenue</h2>
+                <p class="metric-value">ZMW <?php echo number_format((float)$totalRevenue['total_revenue'], 2); ?></p>
+                <small>All-time revenue</small>
+            </div>
+            
+            <div class="metric-card">
+                <h2>Total Capital</h2>
+                <p class="metric-value">ZMW <?php echo number_format((float)$totalCapital['total_capital'], 2); ?></p>
+                <small>Monthly limits total</small>
+            </div>
+            
+            <div class="metric-card">
+                <h2>Total Transactions</h2>
+                <p class="metric-value"><?php echo number_format((int)$transactions['total_transactions']); ?></p>
+                <small>All transactions</small>
             </div>
         </div>
 
-        <div class="chart-wrapper chart-flex-2">
-            <form>
-                <label for="filterRevBooth">Booth:</label>
-                <select id="filterRevBooth">
-                    <option value="">All Booths</option>
-                    <?php
-                    $rb2 = $pdo->query("SELECT DISTINCT Booth FROM transactions ORDER BY Booth");
-                    while ($b = $rb2->fetch(PDO::FETCH_ASSOC)) {
-                        $bn = htmlspecialchars($b['Booth']);
-                        echo "<option value=\"{$bn}\">{$bn}</option>";
-                    }
-                    ?>
-                </select>
-            </form>
-            <div class="chart-container">
-                <h3>Revenue vs Total Transferred Amount</h3>
-                <canvas id="chartRevCap"></canvas>
+        <!-- Charts Section -->
+        <div class="charts">
+            <div class="chart-card">
+                <h3>Revenue by Service</h3>
+                <canvas id="serviceRevenueChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Booth Performance</h3>
+                <canvas id="boothPerformanceChart"></canvas>
             </div>
         </div>
-    </div>
 
-    <!-- 4️⃣ Efficiency Index -->
-    <div class="chart-wrapper">
-        <form>
-            <label for="filterEffBooth">Booth:</label>
-            <select id="filterEffBooth">
-                <option value="">All Booths</option>
-                <?php
-                $rb3 = $pdo->query("SELECT DISTINCT Booth FROM transactions ORDER BY Booth");
-                while ($b = $rb3->fetch(PDO::FETCH_ASSOC)) {
-                    $bn = htmlspecialchars($b['Booth']);
-                    echo "<option value=\"{$bn}\">{$bn}</option>";
-                }
-                ?>
-            </select>
-        </form>
-        <div class="chart-container">
-            <h3>Efficiency Index (Revenue ÷ Total Transferred)</h3>
-            <canvas id="chartEfficiency"></canvas>
+        <!-- Service Performance Table -->
+        <div class="analytics-section">
+            <h3>Service Performance</h3>
+            <div class="table-container">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Amount Utilized</th>
+                            <th>Transactions</th>
+                            <th>Revenue Rate</th>
+                            <th>Monthly Limit</th>
+                            <th>Utilization</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php 
+                        while ($service = mysqli_fetch_assoc($serviceUsageResult)): 
+                            $utilization = ($service['amount_utilized'] / $service['Monthly Limit']) * 100;
+                            $utilizationClass = $utilization > 80 ? 'high-util' : ($utilization > 50 ? 'medium-util' : 'low-util');
+                        ?>
+                        <tr>
+                            <td class="service-<?php echo strtolower(str_replace(' ', '-', $service['Service Name'])); ?>">
+                                <?php echo htmlspecialchars($service['Service Name']); ?>
+                            </td>
+                            <td>ZMW <?php echo number_format($service['amount_utilized'], 2); ?></td>
+                            <td><?php echo number_format($service['transactions']); ?></td>
+                            <td><?php echo number_format($service['Revenue per Kwacha'], 3); ?></td>
+                            <td>ZMW <?php echo number_format($service['Monthly Limit']); ?></td>
+                            <td class="utilization-container">
+                                <div class="utilization-bar">
+                                    <div class="utilization-fill <?php echo $utilizationClass; ?>" 
+                                         style="width: <?php echo min($utilization, 100); ?>%">
+                                        <?php echo number_format($utilization, 1); ?>%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
 
-    <!-- 5️⃣ Booth Performance -->
-    <div class="chart-wrapper">
-        <form>
-            <label for="filterBoothService">Service:</label>
-            <select id="filterBoothService">
-                <option value="">All Services</option>
-                <?php
-                $rs2 = $pdo->query("
-                    SELECT DISTINCT Service FROM transactions 
-                    ORDER BY FIELD(Service, 'Airtel Money', 'MTN Money', 'Zamtel Money', 'FNB', 'Zanaco')
-                ");
-                while ($r = $rs2->fetch(PDO::FETCH_ASSOC)) {
-                    $s = htmlspecialchars($r['Service']);
-                    echo "<option value=\"{$s}\">{$s}</option>";
-                }
-                ?>
-            </select>
-        </form>
-        <div class="chart-container">
+        <!-- Booth Performance -->
+        <div class="analytics-section">
             <h3>Booth Performance</h3>
-            <canvas id="chartBoothPerf"></canvas>
+            <div class="table-container">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Booth</th>
+                            <th>Location</th>
+                            <th>Revenue</th>
+                            <th>Transactions</th>
+                            <th>Avg. Transaction</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach($boothPerformance as $booth): 
+                            $avgTransaction = $booth['revenue'] / $booth['transactions'];
+                        ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($booth['Booth ID']); ?></td>
+                            <td><?php echo htmlspecialchars($booth['Location']); ?></td>
+                            <td>ZMW <?php echo number_format($booth['revenue'], 2); ?></td>
+                            <td><?php echo number_format($booth['transactions']); ?></td>
+                            <td>ZMW <?php echo number_format($avgTransaction, 2); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
-</section>
 
-<!-- JS & Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
-<script src="JS/nav.js"></script>
+        <!-- Top Transactions -->
+        <div class="analytics-section">
+            <h3>Top 10 Largest Transactions</h3>
+            <div class="table-container">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Booth</th>
+                            <th>Service</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach($topTransactions as $transaction): ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($transaction['Transaction ID']); ?></td>
+                            <td><?php echo htmlspecialchars($transaction['Booth ID']); ?></td>
+                            <td class="service-<?php echo strtolower(str_replace(' ', '-', $transaction['Service Name'])); ?>">
+                                <?php echo htmlspecialchars($transaction['Service Name']); ?>
+                            </td>
+                            <td class="amount-highlight">ZMW <?php echo number_format($transaction['Transaction Amount'], 2); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 
-<script>
-const svcColors = {
-  'Airtel Money':'#EE1C25',
-  'MTN Money':'#FFD100',
-  'Zamtel Money':'#009739',
-  'FNB':'#00A9E0',
-  'Zanaco':'#8A1538'
-};
-function numberFmt(n){ return 'K ' + (Number(n||0)).toLocaleString(); }
-let chartBar, chartPie, chartRevCap, chartEfficiency, chartBoothPerf;
+    <script>
+        // Service Revenue Chart - Using revenue after commission
+        const serviceCtx = document.getElementById('serviceRevenueChart').getContext('2d');
+        const serviceChart = new Chart(serviceCtx, {
+            type: 'pie',
+            data: {
+                labels: [<?php echo implode(',', array_map(function($s) { return "'" . $s['Service Name'] . "'"; }, $servicePerformance)); ?>],
+                datasets: [{
+                    data: [<?php echo implode(',', array_map(function($s) { return $s['revenue']; }, $servicePerformance)); ?>],
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                        '#FF9F40', '#FF6384', '#C9CBCF'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 12,
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = Math.round((value / total) * 100);
+                                return `${label}: ZMW ${value.toFixed(2)} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
 
-async function fetchJSON(params){
-  const res = await fetch('PHP/fetch_data.php?' + new URLSearchParams(params));
-  if(!res.ok) throw new Error('Fetch error');
-  return res.json();
-}
-
-// 1️⃣ Revenue per Booth
-async function updateBar(){
-  const service = document.getElementById('filterBarService').value;
-  const data = await fetchJSON({ chart:'barPerBooth', service });
-  if(chartBar) chartBar.destroy();
-  chartBar = new Chart(document.getElementById('chartBar').getContext('2d'), {
-    type:'bar',
-    data:{ labels:data.labels, datasets:[{ label:'Revenue (K)', data:data.data, backgroundColor:'#2c2c2c' }]},
-    options:{ responsive:true, plugins:{ datalabels:{ anchor:'end', align:'end', color:'#008000', formatter:v=>numberFmt(v)}}, scales:{ y:{beginAtZero:true}}}
-  });
-}
-
-// 2️⃣ Pie - Revenue Contribution
-async function updatePie(){
-  const booth = document.getElementById('filterPieBooth').value;
-  const data = await fetchJSON({ chart:'pieService', booth });
-  const bg = data.labels.map(l=>svcColors[l]||'#999');
-  if(chartPie) chartPie.destroy();
-  chartPie = new Chart(document.getElementById('chartPie').getContext('2d'), {
-    type:'doughnut',
-    data:{ labels:data.labels, datasets:[{ data:data.data, backgroundColor:bg }]},
-    options:{ responsive:true, plugins:{ legend:{ position:'bottom' }, datalabels:{ color:'#fff', formatter:(v,ctx)=>{ const s=ctx.chart._metasets[0].total||1; return ((v/s)*100).toFixed(1)+'%'; }}}}
-  });
-}
-
-// 3️⃣ Revenue vs Transferred
-async function updateRevCap(){
-  const booth = document.getElementById('filterRevBooth').value;
-  const data = await fetchJSON({ chart:'revCap', booth });
-  if(chartRevCap) chartRevCap.destroy();
-  chartRevCap = new Chart(document.getElementById('chartRevCap').getContext('2d'), {
-    type:'bar',
-    data:{ labels:data.labels, datasets:[
-      { label:'Total Transferred', data:data.transferred, backgroundColor:'#999' },
-      { label:'Revenue', data:data.revenue, backgroundColor:'#28B463' }
-    ]},
-    options:{ responsive:true, plugins:{ datalabels:{ anchor:'end', align:'end', color:'#333', formatter:v=>numberFmt(v)}}, scales:{ y:{beginAtZero:true}}}
-  });
-}
-
-// 4️⃣ Efficiency
-async function updateEfficiency(){
-  const booth = document.getElementById('filterEffBooth').value;
-  const data = await fetchJSON({ chart:'efficiency', booth });
-  if(chartEfficiency) chartEfficiency.destroy();
-  chartEfficiency = new Chart(document.getElementById('chartEfficiency').getContext('2d'), {
-    type:'bar',
-    data:{ labels:data.labels, datasets:[{ label:'Efficiency', data:data.data, backgroundColor:'#2c2c2c' }]},
-    options:{ responsive:true, plugins:{ datalabels:{ anchor:'end', align:'end', color:'#000', formatter:v=>v.toFixed(2)}}, scales:{ y:{beginAtZero:true}}}
-  });
-}
-
-// 5️⃣ Booth Performance
-async function updateBoothPerf(){
-  const service = document.getElementById('filterBoothService').value;
-  const data = await fetchJSON({ chart:'boothPerf', service });
-  if(chartBoothPerf) chartBoothPerf.destroy();
-  chartBoothPerf = new Chart(document.getElementById('chartBoothPerf').getContext('2d'), {
-    type:'bar',
-    data:{ labels:data.labels, datasets:[{ label:'Revenue (K)', data:data.data, backgroundColor:'#2c2c2c' }]},
-    options:{ responsive:true, plugins:{ datalabels:{ anchor:'end', align:'end', color:'#333', formatter:v=>numberFmt(v)}}, scales:{ y:{beginAtZero:true}}}
-  });
-}
-
-document.addEventListener('DOMContentLoaded', ()=>{
-  updateBar(); updatePie(); updateRevCap(); updateEfficiency(); updateBoothPerf();
-  document.getElementById('filterBarService').addEventListener('change', updateBar);
-  document.getElementById('filterPieBooth').addEventListener('change', updatePie);
-  document.getElementById('filterRevBooth').addEventListener('change', ()=>{updateRevCap(); updateEfficiency();});
-  document.getElementById('filterEffBooth').addEventListener('change', updateEfficiency);
-  document.getElementById('filterBoothService').addEventListener('change', updateBoothPerf);
-});
-</script>
+        // Booth Performance Chart - Using revenue after commission
+        const boothCtx = document.getElementById('boothPerformanceChart').getContext('2d');
+        const boothChart = new Chart(boothCtx, {
+            type: 'bar',
+            data: {
+                labels: [<?php echo implode(',', array_map(function($b) { return "'" . $b['Booth ID'] . "'"; }, $boothPerformance)); ?>],
+                datasets: [{
+                    label: 'Revenue (ZMW)',
+                    data: [<?php echo implode(',', array_map(function($b) { return $b['revenue']; }, $boothPerformance)); ?>],
+                    backgroundColor: '#555',
+                    borderColor: '#333',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Revenue: ZMW ${context.raw.toFixed(2)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'ZMW ' + value.toFixed(2);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
 
 </body>
 </html>

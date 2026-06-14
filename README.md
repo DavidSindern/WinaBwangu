@@ -1,0 +1,1 @@
+'Please commit your files to the repo & push to origin main if you are adding code or databases. Make sure to pull & update repositories before you start working. If you would like to add a feature, please open an issue first.

@@ -1,0 +1,165 @@
+.main {
+    flex: 1;
+    padding: 25px;
+    margin-left: 260px; /* Shift right so nav doesn't cover content */
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    background-color: #f9f9f9;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+}
+
+/* Total boxes container */
+.total {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    flex-grow: 3;
+}
+
+/* Individual total box styling */
+.total > div {
+    flex: 1;
+    background-color: #fff;
+    padding: 20px;
+    height: 130px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: transform 0.2s ease;
+}
+
+.total > div:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+}
+
+.total h2 {
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+    color: #333;
+}
+
+.total p {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #555;
+}
+
+/* Charts container */
+.charts {
+    display: flex;
+    flex-grow: 3;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+/* Individual chart boxes */
+.charts > div.bar-chart {
+    flex: 1.98;
+    min-width: 300px;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.charts > div.pie-chart {
+    flex: 0.9;
+    min-width: 300px;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* Canvas styling */
+canvas {
+    width: 100% !important;
+    height: 300px !important;
+}
+
+/* Service table and frequency section */
+.service {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+/* Usage table styling */
+.usage {
+    flex: 1;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.usage table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.usage th, .usage td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.usage th {
+    background-color: #555;
+    color: white;
+    font-weight: 600;
+}
+
+.usage tr:hover {
+    background-color: #f1f1f1;
+}
+
+/* Frequency section styling */
+.frequency {
+    flex: 1;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+    color: #555;
+    font-size: 1.1rem;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .main{
+        margin-left: 0;
+        margin-top: 90px;
+    }
+
+    .charts {
+        display: flex;
+        flex-grow: 2;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .charts > div.bar-chart {
+        flex: 1;
+        min-width: 100%;
+    }
+
+    .charts > div.pie-chart {
+        flex: 1;
+        min-width: 100%;
+    }
+
+    .usage{
+        min-width: 100%;
+    }
+
+}
